@@ -27,3 +27,15 @@ for (const match of fs.readFileSync(path.join(tableRoot, 'en-us-brf.dis'), 'utf8
 }
 if (brf.some(char => !char || char.length !== 1) || new Set(brf).size !== 64) throw new Error('Incomplete upstream BRF display table.');
 fs.writeFileSync(path.join(dest, 'brf-map.json'), JSON.stringify(brf));
+
+const pdf = path.dirname(require.resolve('pdfjs-dist/package.json'));
+const pdfAssets = path.join(dest, 'pdf');
+fs.mkdirSync(pdfAssets, { recursive: true });
+for (const directory of ['cmaps', 'iccs', 'standard_fonts', 'wasm']) {
+  fs.cpSync(path.join(pdf, directory), path.join(pdfAssets, directory), { recursive: true });
+}
+fs.copyFileSync(path.join(pdf, 'build/pdf.worker.min.mjs'), path.join(pdfAssets, 'pdf.worker.min.mjs'));
+fs.copyFileSync(path.join(pdf, 'LICENSE'), path.join(pdfAssets, 'LICENSE'));
+for (const [name, license] of [['pdf-lib', 'LICENSE.md'], ['@pdf-lib/standard-fonts', 'LICENSE.md'], ['@pdf-lib/upng', 'LICENSE']]) {
+  fs.copyFileSync(path.resolve('node_modules', name, license), path.join(pdfAssets, `${path.basename(name)}-LICENSE.txt`));
+}

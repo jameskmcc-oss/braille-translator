@@ -1,5 +1,7 @@
 # Publishing exports
 
+For source-line references, visual proofs and a book production checklist, see [PDF books and embossing](PDF_BOOKS.md).
+
 The publishing module accepts six-dot Unicode Braille and produces bounded rows/pages. Configure cells per line, lines per page, duplex PEF and optional UEB numeral page numbers. Page numbering reserves the last row. Paragraph blank lines and explicit page breaks survive. Overlong words cause an error unless the user explicitly permits cell splitting; no language-specific hyphen sign is invented.
 
 BRF output uses the mapping from the bundled upstream en-us-brf.dis, with CRLF rows and form-feed page separators. This mapping is North American and must match the receiving driver. Eight-dot cells are rejected instead of truncated.

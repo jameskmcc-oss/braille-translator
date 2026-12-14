@@ -1,0 +1,157 @@
+import './pdf-workspace.css';
+import { createTranslator } from './translator';
+
+const template = `
+  <summary>Convert a PDF book to Braille</summary>
+  <p>Choose a PDF with selectable text. The book stays on this device.</p>
+  <label for="pdf-file">Source PDF</label>
+  <input id="pdf-file" type="file" accept=".pdf,application/pdf">
+  <label for="pdf-language">PDF language / Braille profile</label>
+  <select id="pdf-language"></select>
+  <button id="pdf-translate" disabled>Translate PDF</button>
+  <div id="pdf-review" hidden>
+    <label for="pdf-page">Source PDF page to review</label>
+    <select id="pdf-page"></select>
+    <p id="pdf-page-info"></p>
+    <label for="pdf-source">Source lines in extraction order</label>
+    <textarea id="pdf-source" rows="5" dir="auto" wrap="off" readonly></textarea>
+    <label for="pdf-output">Braille in the same line order</label>
+    <textarea id="pdf-output" rows="5" dir="ltr" lang="und-Brai" wrap="off" readonly></textarea>
+    <button id="pdf-map" disabled>Download line references</button>
+    <button id="pdf-proof" disabled>Download visual PDF proof</button>
+    <p>The proof keeps the source page size and artwork for sighted layout review. Braille is fitted to the source text positions.</p>
+    <details class="pdf-emboss">
+      <summary>Prepare BRF or PEF for an embosser</summary>
+      <p>Match the dimensions to your paper and embosser. Lines that exceed the chosen width continue on another row. Each source page starts a new embosser page.</p>
+      <label for="pdf-cols">Cells per line</label><input id="pdf-cols" type="number" value="40" min="8" max="120">
+      <label for="pdf-rows">Lines per page</label><input id="pdf-rows" type="number" value="25" min="4" max="60">
+      <label><input id="pdf-duplex" type="checkbox"> Duplex PEF</label>
+      <label><input id="pdf-number" type="checkbox"> Number embosser pages (UEB)</label>
+      <button id="pdf-brf" disabled>Export book BRF</button>
+      <button id="pdf-pef" disabled>Export book PEF</button>
+      <p>Choose the North American Braille ASCII mapping for BRF. Have a qualified reader review the transcription, arrange accessible graphics, and check a sample by touch before running the book.</p>
+    </details>
+  </div>
+  <p id="pdf-status" role="status" aria-live="polite"></p>`;
+
+function download(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = name;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export function mountPdfWorkspace(element, languages) {
+  element.innerHTML = template;
+  const $ = name => element.querySelector(`#pdf-${name}`);
+  const translate = createTranslator();
+  let book, result, busy = false;
+  for (const language of languages) $('language').add(new Option(language.name, language.id));
+  const status = (message, error = false) => {
+    $('status').textContent = message;
+    $('status').classList.toggle('error', error);
+  };
+  function controls() {
+    for (const name of ['file', 'language']) $(name).disabled = busy;
+    $('translate').disabled = busy || !book;
+    $('review').hidden = !book;
+    for (const name of ['proof', 'map']) $(name).disabled = busy || !result;
+    for (const name of ['brf', 'pef']) $(name).disabled = busy || !result;
+  }
+  function showPage() {
+    if (!book) return;
+    const index = Number($('page').value);
+    const page = book.pages[index];
+    $('source').value = page.lines.map(line => line.text).join('\n');
+    $('source').lang = $('language').value === 'en-g2' ? 'en' : $('language').value;
+    $('output').value = result?.pages[index].join('\n') ?? '';
+    $('page-info').textContent = page.hasGraphics
+      ? `${page.lines.length} source lines. Check the original page for illustrations or other graphics.`
+      : `${page.lines.length} source lines.`;
+  }
+  function clearResult() {
+    result = undefined;
+    showPage();
+    controls();
+  }
+  async function action(work) {
+    if (busy) return;
+    busy = true;
+    controls();
+    try { await work(); }
+    catch (error) { status(error.message || 'PDF conversion failed.', true); }
+    finally { busy = false; controls(); }
+  }
+  $('file').onchange = event => {
+    const file = event.target.files[0];
+    if (!file) return;
+    return action(async () => {
+      event.target.value = '';
+      book = undefined;
+      clearResult();
+      status('Opening PDF on this device…');
+      const { readPdfBook } = await import('./pdf-book');
+      book = await readPdfBook(file, (page, total) => status(`Reading PDF page ${page} of ${total}…`));
+      $('page').replaceChildren(...book.pages.map((page, index) => new Option(`Page ${page.number}`, index)));
+      showPage();
+      status(`Imported ${book.pages.length} PDF pages and ${book.records.length} source lines. Check the line order against the original.`);
+    });
+  };
+  $('language').onchange = () => { clearResult(); status('Translate using the selected PDF language.'); };
+  $('page').onchange = showPage;
+  $('translate').onclick = () => action(async () => {
+    clearResult();
+    status('Translating PDF lines on this device…');
+    const { brailleByPage } = await import('./pdf-book');
+    const translated = await translate({ records: book.records, language: $('language').value }, {
+      document: true, timeoutMs: 300000,
+      onProgress: ({ done, total }) => {
+        if (done === total || done % 100 === 0) status(`Translated ${done} of ${total} PDF lines…`);
+      },
+    });
+    result = { translated, pages: brailleByPage(book, translated) };
+    showPage();
+    status('PDF translation ready for page-by-page review.');
+  });
+  $('map').onclick = () => {
+    if (!result) return;
+    const map = { ...result.translated, title: book.title, pages: book.pages.map(({ lines, ...page }) => page) };
+    download(new Blob([JSON.stringify(map, null, 2)], { type: 'application/json' }), `${book.title}-braille-line-map.json`);
+  };
+  $('proof').onclick = () => action(async () => {
+    if (!result) return;
+    status('Preparing the visual PDF proof…');
+    const { createPdfProof } = await import('./pdf-book');
+    const proof = await createPdfProof(book, result.translated, (page, total) => status(`Preparing proof page ${page} of ${total}…`));
+    download(proof, `${book.title}-braille-visual-proof.pdf`);
+    status('Visual PDF proof downloaded.');
+  });
+  function emboss(format) {
+    return action(async () => {
+      if (!result) return;
+      await import(/* @vite-ignore */ new URL('publication.js', document.baseURI).href);
+      const publication = window.BraillePublication;
+      const layout = publication.paginate(result.pages.map(lines => lines.join('\n')).join('\f'), {
+        cols: $('cols').valueAsNumber, rows: $('rows').valueAsNumber, duplex: $('duplex').checked,
+        pageNumbers: $('number').checked,
+      });
+      let text;
+      if (format === 'brf') {
+        const response = await fetch(new URL('vendor/brf-map.json', document.baseURI));
+        if (!response.ok) throw new Error('The BRF display map could not load.');
+        text = publication.brf(layout, await response.json());
+      } else {
+        text = publication.pef(layout, { title: book.title, language: result.translated.language });
+      }
+      download(new Blob([text], { type: format === 'brf' ? 'text/plain' : 'application/x-pef+xml' }), `${book.title}-braille.${format}`);
+      status(`Exported ${layout.pages.length} embosser pages. Check a sample on your device before embossing the book.`);
+    });
+  }
+  $('brf').onclick = () => emboss('brf');
+  $('pef').onclick = () => emboss('pef');
+  controls();
+}

@@ -1,4 +1,4 @@
-# Braille Translator for Microsoft Word 1.2.0
+# Braille Translator for Microsoft Word 1.3.0
 
 This release includes a sideloadable Office task-pane add-in. It is not a Microsoft Marketplace listing or an MSI installer. It uses the hosted HTTPS application, so internet access is required to load Office.js, the app and its tables. Translation itself runs locally.
 
@@ -39,7 +39,7 @@ If the Word selection changed after reading it, insertion is blocked. Select and
 - Insertion uses plain Unicode Braille and requests Segoe UI Symbol. If unavailable, select a font covering Braille Patterns. Source formatting is not reproduced in the translation.
 - Bundled Liblouis 3.40.0 tables still require independent language review. This release is not certified for publishing or embossing. Native Bridge integration remains a separate open task.
 
-Help and updates: https://github.com/selvabenz/braille-translator
+Help and updates: https://github.com/jameskmcc-oss/braille-translator
 
 Microsoft reference: https://learn.microsoft.com/en-us/office/dev/add-ins/testing/sideload-office-add-ins-for-testing
 

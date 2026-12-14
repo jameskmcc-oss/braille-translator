@@ -46,7 +46,7 @@ with sync_playwright() as p:
         page.locator('#translate').click()
         page.wait_for_function("document.querySelector('#output').value.length > 0")
         expected = page.locator('#output').input_value()
-        page.locator('summary').click() if not page.locator('#replace-consent').is_visible() else None
+        page.locator('details:has(#replace-consent) > summary').click() if not page.locator('#replace-consent').is_visible() else None
         page.locator('#replace-consent').check()
         page.locator('#replace').click()
         page.wait_for_function("document.querySelector('#source').value === ''")

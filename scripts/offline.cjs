@@ -11,6 +11,7 @@ function collect(directory) {
 }
 collect(path.join(root,'assets'));collect(path.join(root,'icons'));
 collect(path.join(root,'bridge'));
+collect(path.join(root,'vendor/pdf'));
 // New modular engine builds place their JS/WASM under this directory.
 const modern=path.join(root,'vendor/modern-engine');
 if(fs.existsSync(modern))for(const name of fs.readdirSync(modern))if(/\.(js|wasm)$/.test(name))files.push('vendor/modern-engine/'+name);

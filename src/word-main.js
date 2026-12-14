@@ -1,6 +1,7 @@
 import './word.css';
 import { createTranslator } from './translator';
 import { createWordHost } from './word-host';
+import { mountPdfWorkspace } from './pdf-workspace';
 
 const $ = id => document.getElementById(id);
 const host = createWordHost();
@@ -71,6 +72,7 @@ $('replace').onclick = () => write(true);
 try {
   await import(/* @vite-ignore */ new URL('core.js', document.baseURI).href);
   for (const language of window.BrailleCore.languages) $('language').add(new Option(language.name, language.id));
+  mountPdfWorkspace($('pdf-workspace'), window.BrailleCore.languages);
   $('source').lang = 'en'; $('output').lang = 'und-Brai';
   await host.ready();
   connected = true;

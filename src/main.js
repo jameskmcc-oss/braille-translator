@@ -3,12 +3,14 @@ import { Document, Packer, Paragraph, TextRun } from 'docx';
 import mammoth from 'mammoth/mammoth.browser';
 import { createTranslator } from './translator';
 import { initializeOffline } from './offline';
+import { mountPdfWorkspace } from './pdf-workspace';
 
 for (const name of ['core.js', 'documents.js', 'publication.js']) await import(/* @vite-ignore */ new URL(name, document.baseURI).href);
 const core = window.BrailleCore, publication = window.BraillePublication, $ = id => document.getElementById(id);
 const translate = createTranslator();
 let result = null, records = null, generation = 0, importing = false, activeJob = null;
 for (const lang of core.languages) $('language').add(new Option(lang.name, lang.id));
+mountPdfWorkspace($('pdf-workspace'), core.languages);
 function status(message, error = false) { $('status').textContent = message; $('status').classList.toggle('error', error); }
 function controls() {
   for (const id of ['copy', 'txt', 'word', 'json']) $(id).disabled = !result;

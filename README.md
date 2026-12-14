@@ -4,13 +4,13 @@ See [development status](docs/DEVELOPMENT_STATUS.md) for completed development a
 
 English and Indian-language text to Unicode Braille, with private browser processing and Microsoft Word import/export.
 
-**Full software release: v1.2.0**, including a sideloadable Microsoft Word add-in. It is not certified for accessible publishing or embossing. A qualified Braille reader must review output. This release uses a pinned Liblouis 3.40.0 WASM build with checked source/toolchain provenance; independent language validation remains pending.
+**Full software release: v1.3.0**, including a sideloadable Microsoft Word add-in. It is not certified for accessible publishing or embossing. A qualified Braille reader must review output. This release uses a pinned Liblouis 3.40.0 WASM build with checked source/toolchain provenance; independent language validation remains pending.
 
-- [Use the app](https://selvabenz.github.io/braille-translator/)
-- [Project board](https://github.com/users/selvabenz/projects/6)
+- [Use the app](https://jameskmcc-oss.github.io/braille-translator/)
+- [Issues](https://github.com/jameskmcc-oss/braille-translator/issues)
 - [Roadmap](docs/ROADMAP.md)
 - [Word and Bridge integration](docs/INTEGRATIONS.md)
-- [Releases](https://github.com/selvabenz/braille-translator/releases)
+- [Releases](https://github.com/jameskmcc-oss/braille-translator/releases)
 - [Install the Word add-in](docs/WORD_ADDIN.md)
 
 ## Features
@@ -18,6 +18,7 @@ English and Indian-language text to Unicode Braille, with private browser proces
 - 20 profiles: English UEB Grades 1/2 and 18 Indian-language profiles. New profiles and back-translation are experimental; see the [language inventory](docs/LANGUAGE_INVENTORY.md).
 - Local translation in a Web Worker; no text upload, account, analytics or remote translation API.
 - Import plain text from `.docx` and `.txt`; copy Braille or download `.txt` / `.docx`.
+- Convert selectable-text PDF books from the web app or Word task pane. Review source and Braille lines by page, download a visual PDF proof, and export BRF or PEF for an embosser. See [PDF books and embossing](docs/PDF_BOOKS.md).
 - Paragraph boundaries preserved. Explicit rejection of unsupported scripts and emoji.
 - Document jobs with progress/cancellation and structured JSON that retains source, references and metadata.
 - Configurable BRF/PEF exports, offline app caching and a read-only Bridge export adapter for host integration.
