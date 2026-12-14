@@ -58,7 +58,7 @@ export function wordLanguage(text, markup, editingLanguage, scripts) {
   if (characters.length) {
     if (editing) return editing;
     if (candidates.length === 1 && candidates[0] !== 'ur') return candidates[0];
-    throw new Error('Choose the proofing language for the selected text in Word, or choose a Braille language from the Home tab.');
+    throw new Error('Choose the proofing language for the selected text in Word, or use Preview Braille to choose a language.');
   }
 
   if (!primary.length && (editing || !editingLanguage || !/\p{Script=Latin}/u.test(text))) return 'en';

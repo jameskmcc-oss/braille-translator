@@ -1,4 +1,4 @@
-# Braille Translator for Microsoft Word 1.3.4
+# Braille Translator for Microsoft Word 1.3.5
 
 This release includes a sideloadable Office task-pane add-in. It is not a Microsoft Marketplace listing or an MSI installer. It uses the hosted HTTPS application, so internet access is required to load Office.js, the app and its tables. Translation itself runs locally.
 
@@ -24,11 +24,11 @@ Open a document, choose **Home > Add-ins > More Settings > Upload My Add-in**, a
 
 ## Use the add-in
 
-Select the source text, right-click it, and choose **Translate to Braille**. The command uses Word’s proofing language and the text’s script to choose a bundled table, then adds Braille after the selection. Set the proofing language under **Review > Language** when more than one language uses the same script. On Windows, use the Home tab for text formatted with Word’s heading styles. [Microsoft’s Office context-menu reference](https://learn.microsoft.com/en-us/javascript/api/manifest/officemenu)
+Select the source text and choose **Translate to Braille** on the **Braille** ribbon tab or from the right-click menu. The command uses Word’s proofing language and the text’s script to choose a bundled table, then adds Braille after the selection. Set the proofing language under **Review > Language** when more than one language uses the same script. On Windows, use the **Braille** tab for text formatted with Word’s heading styles. [Microsoft’s Office context-menu reference](https://learn.microsoft.com/en-us/javascript/api/manifest/officemenu)
 
 To preview or choose the language manually, use the task pane.
 
-1. On Word's Home tab, open **Translate to Braille**.
+1. On Word's **Braille** tab, open **Preview Braille**.
 2. Select source text in the document, then choose **Read selected text**.
 3. Choose the source language and **Translate to Braille**.
 4. Review the preview, then choose **Insert after source**. Your source is retained.
