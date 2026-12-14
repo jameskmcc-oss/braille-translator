@@ -1,13 +1,28 @@
+# Dependencies and build output
 node_modules/
+.npm/
 dist/
-public/vendor/
-*.log
-.env*
-!.env.example
+/public/vendor/
+/.engine-build/
+/engine/generated/
+/.bridge-work/
+
+# Test and release output
 test-results/
+playwright-report/
+coverage/
 release-artifacts/
-.engine-build/
-engine/generated/
+
+# Python environments and caches
+.venv/
+.pytest_cache/
 __pycache__/
 *.py[cod]
-.bridge-work/
+
+# Local configuration, logs, and operating system files
+.env*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+Desktop.ini
