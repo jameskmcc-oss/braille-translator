@@ -86,6 +86,10 @@ with TemporaryDirectory() as directory, sync_playwright() as playwright:
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(base + entry)
+        if not entry:
+            page.wait_for_function('navigator.serviceWorker.controller !== null', timeout=60000)
+            page.context.set_offline(True)
+            page.reload()
         page.locator('#pdf-workspace > summary').click()
         page.locator('#pdf-file').set_input_files(scanned)
         expect(page.locator('#pdf-status')).to_contain_text('no selectable text')

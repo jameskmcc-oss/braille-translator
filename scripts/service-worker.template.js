@@ -18,7 +18,8 @@ self.addEventListener('fetch',event=>{
   if(request.method!=='GET'||url.origin!==self.location.origin||!url.href.startsWith(self.registration.scope))return;
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE_NAME);
-    const cached=await cache.match(request,{ignoreSearch:request.mode==='navigate'});
+    // These responses are fixed, same-origin build assets, including when a module request adds Origin.
+    const cached=await cache.match(request,{ignoreSearch:request.mode==='navigate',ignoreVary:true});
     if(cached)return cached;
     return fetch(request);
   })());
