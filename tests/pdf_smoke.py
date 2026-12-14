@@ -26,7 +26,7 @@ const { PDFDocument, StandardFonts, degrees, rgb } = require('pdf-lib');
   first.drawText('abc', { x: 26, y: 180, size: 16 });
   first.drawText('def', { x: 207, y: 180, size: 16 });
   first.drawText('Hello', { x: 26, y: 145, size: 16 });
-  book.addPage([320, 220]);
+  book.addPage([320, 220]).drawImage(picture, { x: 20, y: 20, width: 60, height: 60 });
   const third = book.addPage([220, 320]);
   third.drawText('ghi', { x: 26, y: 270, size: 16 });
   third.drawText('jkl', { x: 70, y: 180, size: 16, rotate: degrees(30) });
@@ -58,6 +58,10 @@ const { PDFDocument, PDFDict, PDFName, PDFNumber, PDFRawStream, decodePDFRawStre
   const pixels = decodePDFRawStream(image).decode();
   const rgb = (x, y) => [...pixels.slice((y * width + x) * 3, (y * width + x) * 3 + 3)];
   assert.deepEqual(rgb(108 * 2, 40 * 2), [0, 0, 255]);
+  const keptImages = pages[1].node.Resources().lookup(PDFName.of('XObject'), PDFDict);
+  const keptImage = proof.context.lookup(keptImages.entries()[0][1], PDFRawStream);
+  assert.equal(keptImage.dict.lookup(PDFName.of('Width'), PDFNumber).asNumber(), 16,
+    'the image-only page should keep its original embedded image');
   const hasBlack = (left, right) => {
     for (let y = 55; y < 80; y++) {
       for (let x = left * 2; x < right * 2; x++) {
@@ -117,22 +121,25 @@ with TemporaryDirectory() as directory, sync_playwright() as playwright:
         page.locator('#pdf-file').set_input_files(scanned)
         expect(page.locator('#pdf-status')).to_contain_text('no selectable text')
         expect(page.locator('#pdf-translate')).to_be_disabled()
+        page.locator('#pdf-transcription > summary').click()
         page.locator('#pdf-transcript').fill('abc')
         expect(page.locator('#pdf-translate')).to_be_enabled()
         page.locator('#pdf-translate').click()
         expect(page.locator('#pdf-output')).to_have_value('⠁⠃⠉', timeout=20000)
         page.locator('#pdf-file').set_input_files(fixture)
         expect(page.locator('#pdf-source')).to_have_value('abc\ndef\nHello')
-        expect(page.locator('#pdf-page-info')).to_contain_text('illustrations')
+        expect(page.locator('#pdf-page-info')).to_contain_text('Artwork stays')
         page.locator('#pdf-translate').click()
         expect(page.locator('#pdf-status')).to_contain_text('ready for page-by-page review', timeout=20000)
         expect(page.locator('#pdf-output')).to_have_value('⠁⠃⠉\n⠙⠑⠋\n⠠⠓⠑⠇⠇⠕')
-        page.locator('#pdf-page').select_option('1')
+        page.locator('#pdf-next').click()
         expect(page.locator('#pdf-output')).to_have_value('')
-        page.locator('#pdf-page').select_option('2')
+        expect(page.locator('#pdf-page-info')).to_contain_text('stays as-is')
+        page.locator('#pdf-next').click()
         expect(page.locator('#pdf-output')).to_have_value('⠛⠓⠊\n⠚⠅⠇')
         save_download(page, '#pdf-map', path / 'map.json')
         source = json.loads((path / 'map.json').read_text(encoding='utf-8'))
+        assert source['imageOnlyPages'] == [2]
         assert [(r['source']['page'], r['source']['line']) for r in source['records']] == [(1, 1), (1, 2), (1, 3), (3, 1), (3, 2)]
         assert abs(source['records'][-1]['source']['angle']) > .5
         save_download(page, '#pdf-proof', path / 'proof.pdf')

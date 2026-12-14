@@ -17,6 +17,18 @@
   text-align: start;
 }
 #pdf-language { width: 100%; }
+#pdf-language-help, #pdf-filename, #pdf-status { margin: 0.35rem 0 0.75rem; font-size: 0.875rem; }
+#pdf-filename { overflow-wrap: anywhere; }
+#pdf-status:empty { display: none; }
+#pdf-downloads {
+  padding: 0.6rem 0;
+  border-block: 1px solid #ccd8d0;
+}
+#pdf-downloads p { margin: 0.25rem 0; }
+.pdf-page-controls, .pdf-paper { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.pdf-page-controls button, .pdf-page-controls select { width: auto; }
+.pdf-page-controls select { flex: 1 1 8rem; }
+.pdf-previews { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 0.75rem; }
 #pdf-workspace textarea {
   display: block;
   height: 8rem;

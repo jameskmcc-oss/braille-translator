@@ -98,14 +98,14 @@ export async function readPdfBook(file, progress) {
       const hasGraphics = fnArray.some(op => graphicsOperators.has(op));
       const hasImages = fnArray.some(op => imageOperators.has(op));
       const hasPaintedText = fnArray.some(op => textOperators.has(op));
-      const needsTranscript = !lines.length && (hasGraphics || hasPaintedText);
+      const imageOnly = !lines.length && (hasGraphics || hasPaintedText);
       characters += lines.reduce((sum, line) => sum + line.text.length, 0);
       if (characters > MAX_TEXT || records.length + lines.length > MAX_LINES) throw new Error('Split this PDF into smaller sections (at most 1,000,000 characters and 50,000 lines each).');
-      pages.push({ number, width: viewport.width, height: viewport.height, hasGraphics, hasImages, needsTranscript, lines });
+      pages.push({ number, width: viewport.width, height: viewport.height, hasGraphics, hasImages, imageOnly, lines });
       records.push(...lines);
       page.cleanup();
     }
-    if (!records.length && !pages.some(page => page.needsTranscript)) throw new Error('This PDF has no selectable text.');
+    if (!records.length && !pages.some(page => page.imageOnly)) throw new Error('This PDF has no selectable text.');
     return { file, pages, records, title: file.name.replace(/\.pdf$/i, '') || 'Braille book' };
   } finally { await task.destroy(); }
 }
@@ -173,16 +173,35 @@ function canvasBytes(canvas) {
 }
 
 export async function createPdfProof(book, translation, progress) {
-  const { PDFDocument } = await import('pdf-lib');
+  const { PDFDocument, PDFName } = await import('pdf-lib');
   const proof = await PDFDocument.create();
   proof.setTitle(`${book.title} — visual Braille proof`);
   proof.setSubject('Layout proof for sighted review. Use BRF or PEF for embossing.');
   const pageBraille = brailleByPage(book, translation);
+  const imagePageIndexes = book.pages.filter(page => page.imageOnly).map(page => page.number - 1);
+  // Keep the original image streams and page geometry wherever the source can be copied directly.
+  const originals = new Map();
+  if (imagePageIndexes.length) {
+    try {
+      const original = await PDFDocument.load(await book.file.arrayBuffer(), { updateMetadata: false });
+      const copies = await proof.copyPages(original, imagePageIndexes);
+      copies.forEach((page, index) => {
+        page.node.delete(PDFName.of('Annots'));
+        originals.set(imagePageIndexes[index] + 1, page);
+      });
+    } catch {
+      // Some files, including encrypted PDFs PDF.js can display, require the rendering path.
+    }
+  }
   const { task, pdf } = await openPdf(book.file);
   const canvas = document.createElement('canvas');
   try {
     for (const info of book.pages) {
       progress(info.number, book.pages.length);
+      if (originals.has(info.number)) {
+        proof.addPage(originals.get(info.number));
+        continue;
+      }
       const source = await pdf.getPage(info.number);
       const scale = Math.min(2, 3200 / Math.max(info.width, info.height));
       const viewport = source.getViewport({ scale });
@@ -190,7 +209,7 @@ export async function createPdfProof(book, translation, progress) {
       canvas.height = Math.ceil(viewport.height);
       const context = canvas.getContext('2d');
       await source.render({ canvas, canvasContext: context, viewport, annotationMode: AnnotationMode.DISABLE,
-        operationsFilter: (index, operators) => !textOperators.has(operators.fnArray[index]) }).promise;
+        operationsFilter: info.imageOnly ? undefined : (index, operators) => !textOperators.has(operators.fnArray[index]) }).promise;
       context.setTransform(scale, 0, 0, scale, 0, 0);
       const translatedLines = pageBraille[info.number - 1];
       info.lines.forEach((line, index) => plotLine(context, line, translatedLines[index]));

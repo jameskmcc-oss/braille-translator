@@ -1,4 +1,12 @@
-# Braille Translator v1.3.1
+# Braille Translator v1.3.2
+
+- Translate the selectable text of a PDF without stopping at image-only pages. The Braille PDF keeps the original image-only pages. BRF and PEF preserve the page break and leave an empty tactile page unless a transcription is added.
+- The web app and Word pane show the loaded filename, use a plain-language profile label, and put the Braille PDF download next to the translation status. Previous and Next buttons make page review easier in Word.
+- The embosser controls include an option to split words that exceed a full row. The line-reference download identifies source pages held as images.
+
+[Open the web app](https://jameskmcc-oss.github.io/braille-translator/) · [Install in Word](https://github.com/jameskmcc-oss/braille-translator/blob/v1.3.2/docs/WORD_ADDIN.md)
+
+## Previous release v1.3.1
 
 - The PDF language picker opens an inline profile list in the web app and Word task pane.
 - PDF import retains text with angled or zero-width geometry. The layout proof follows the source rotation when coordinates are available.
