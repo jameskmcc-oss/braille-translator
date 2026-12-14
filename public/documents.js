@@ -29,7 +29,15 @@
     for (let i=0;i<records.length;i++) {
       if (isCancelled()) throw new Error('Translation cancelled.');
       const record = records[i];
-      const translated = record.text.trim() ? core.translate(engine,{...request,text:record.text}) : {braille:record.text,output:record.text,language:request.language || 'en'};
+      let translated;
+      try {
+        translated = record.text.trim() ? core.translate(engine,{...request,text:record.text}) : {braille:record.text,output:record.text,language:request.language || 'en'};
+      } catch (error) {
+        if (Number.isInteger(record.page) && Number.isInteger(record.line) && record.id === `pdf-${record.page}-${record.line}`) {
+          throw new Error(`PDF page ${record.page}, line ${record.line}. ${error.message}`);
+        }
+        throw error;
+      }
       if (record.text.trim()) metadata = translated;
       result.push({source:record,translation:translated});
       progress({done:i+1,total:records.length});

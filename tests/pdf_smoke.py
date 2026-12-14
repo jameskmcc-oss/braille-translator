@@ -16,7 +16,7 @@ def node(script, *paths):
 
 CREATE_FIXTURE = '''
 const { readFileSync, writeFileSync } = require('node:fs');
-const { PDFDocument, rgb } = require('pdf-lib');
+const { PDFDocument, StandardFonts, degrees, rgb } = require('pdf-lib');
 (async () => {
   const book = await PDFDocument.create();
   const picture = await book.embedPng(readFileSync('public/word-addin/icon-16.png'));
@@ -27,12 +27,18 @@ const { PDFDocument, rgb } = require('pdf-lib');
   first.drawText('def', { x: 207, y: 180, size: 16 });
   first.drawText('Hello', { x: 26, y: 145, size: 16 });
   book.addPage([320, 220]);
-  book.addPage([220, 320]).drawText('ghi', { x: 26, y: 270, size: 16 });
+  const third = book.addPage([220, 320]);
+  third.drawText('ghi', { x: 26, y: 270, size: 16 });
+  third.drawText('jkl', { x: 70, y: 180, size: 16, rotate: degrees(30) });
   writeFileSync(process.argv[1], await book.save());
   const scanned = await PDFDocument.create();
   const image = await scanned.embedPng(readFileSync('public/word-addin/icon-16.png'));
   scanned.addPage([220, 320]).drawImage(image, { x: 0, y: 0, width: 220, height: 320 });
   writeFileSync(process.argv[2], await scanned.save());
+  const legacy = await PDFDocument.create();
+  const legacyFont = await legacy.embedFont(StandardFonts.Helvetica, { customName: 'ML-Revathi-Normal' });
+  legacy.addPage([220, 320]).drawText('tIcfw', { x: 26, y: 270, size: 16, font: legacyFont });
+  writeFileSync(process.argv[3], await legacy.save());
 })();
 '''
 
@@ -75,8 +81,8 @@ base = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:4173/'
 namespace = {'pef': 'http://www.daisy.org/ns/2008/pef'}
 with TemporaryDirectory() as directory, sync_playwright() as playwright:
     path = Path(directory)
-    fixture, scanned = path / 'book.pdf', path / 'scan.pdf'
-    node(CREATE_FIXTURE, fixture, scanned)
+    fixture, scanned, legacy = path / 'book.pdf', path / 'scan.pdf', path / 'legacy.pdf'
+    node(CREATE_FIXTURE, fixture, scanned, legacy)
     browser = playwright.chromium.launch(headless=True, **({'channel': 'msedge'} if os.name == 'nt' else {}))
     for entry in ['', 'word.html']:
         page = browser.new_page(viewport={'width': 340, 'height': 900})
@@ -91,9 +97,30 @@ with TemporaryDirectory() as directory, sync_playwright() as playwright:
             page.context.set_offline(True)
             page.reload()
         page.locator('#pdf-workspace > summary').click()
+        button = page.locator('#pdf-language-toggle')
+        button.click()
+        expect(button).to_have_attribute('aria-expanded', 'true')
+        picker = page.locator('#pdf-language')
+        expect(picker).to_be_visible()
+        picker.select_option('ml')
+        picker.press('Enter')
+        expect(button).to_contain_text('Malayalam')
+        expect(picker).to_be_hidden()
+        page.locator('#pdf-file').set_input_files(legacy)
+        expect(page.locator('#pdf-source')).to_have_value('കേരളം')
+        page.locator('#pdf-translate').click()
+        expect(page.locator('#pdf-status')).to_contain_text('ready for page-by-page review', timeout=20000)
+        button.press('Enter')
+        picker.select_option('en')
+        picker.press('Escape')
+        expect(button).to_contain_text('UEB Grade 1')
         page.locator('#pdf-file').set_input_files(scanned)
         expect(page.locator('#pdf-status')).to_contain_text('no selectable text')
         expect(page.locator('#pdf-translate')).to_be_disabled()
+        page.locator('#pdf-transcript').fill('abc')
+        expect(page.locator('#pdf-translate')).to_be_enabled()
+        page.locator('#pdf-translate').click()
+        expect(page.locator('#pdf-output')).to_have_value('⠁⠃⠉', timeout=20000)
         page.locator('#pdf-file').set_input_files(fixture)
         expect(page.locator('#pdf-source')).to_have_value('abc\ndef\nHello')
         expect(page.locator('#pdf-page-info')).to_contain_text('illustrations')
@@ -103,10 +130,11 @@ with TemporaryDirectory() as directory, sync_playwright() as playwright:
         page.locator('#pdf-page').select_option('1')
         expect(page.locator('#pdf-output')).to_have_value('')
         page.locator('#pdf-page').select_option('2')
-        expect(page.locator('#pdf-output')).to_have_value('⠛⠓⠊')
+        expect(page.locator('#pdf-output')).to_have_value('⠛⠓⠊\n⠚⠅⠇')
         save_download(page, '#pdf-map', path / 'map.json')
         source = json.loads((path / 'map.json').read_text(encoding='utf-8'))
-        assert [(r['source']['page'], r['source']['line']) for r in source['records']] == [(1, 1), (1, 2), (1, 3), (3, 1)]
+        assert [(r['source']['page'], r['source']['line']) for r in source['records']] == [(1, 1), (1, 2), (1, 3), (3, 1), (3, 2)]
+        assert abs(source['records'][-1]['source']['angle']) > .5
         save_download(page, '#pdf-proof', path / 'proof.pdf')
         node(CHECK_PROOF, path / 'proof.pdf')
         page.locator('.pdf-emboss > summary').click()
@@ -116,7 +144,7 @@ with TemporaryDirectory() as directory, sync_playwright() as playwright:
         assert pef.find('.//pef:volume', namespace).attrib['duplex'] == 'true'
         assert len(pef.findall('.//pef:page', namespace)) == 3
         save_download(page, '#pdf-brf', path / 'book.brf')
-        assert (path / 'book.brf').read_bytes() == b'ABC\r\nDEF\r\n,HELLO\f\fGHI'
+        assert (path / 'book.brf').read_bytes() == b'ABC\r\nDEF\r\n,HELLO\f\fGHI\r\nJKL'
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert not errors, errors
         page.close()

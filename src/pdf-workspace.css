@@ -7,6 +7,16 @@
 #pdf-workspace :is(input, select) { max-width: 100%; }
 #pdf-workspace select { min-width: 0; }
 #pdf-workspace button { margin-block: 0.5rem; }
+#pdf-workspace [hidden] { display: none; }
+#pdf-language-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  text-align: start;
+}
+#pdf-language { width: 100%; }
 #pdf-workspace textarea {
   display: block;
   height: 8rem;

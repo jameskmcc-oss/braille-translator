@@ -4,7 +4,7 @@ See [development status](docs/DEVELOPMENT_STATUS.md) for completed development a
 
 English and Indian-language text to Unicode Braille, with private browser processing and Microsoft Word import/export.
 
-**Full software release: v1.3.0**, including a sideloadable Microsoft Word add-in. It is not certified for accessible publishing or embossing. A qualified Braille reader must review output. This release uses a pinned Liblouis 3.40.0 WASM build with checked source/toolchain provenance; independent language validation remains pending.
+**Full software release: v1.3.1**, including a sideloadable Microsoft Word add-in. It is not certified for accessible publishing or embossing. A qualified Braille reader must review output. This release uses a pinned Liblouis 3.40.0 WASM build with checked source/toolchain provenance; independent language validation remains pending.
 
 - [Use the app](https://jameskmcc-oss.github.io/braille-translator/)
 - [Issues](https://github.com/jameskmcc-oss/braille-translator/issues)

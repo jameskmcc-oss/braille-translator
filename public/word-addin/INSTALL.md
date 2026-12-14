@@ -1,4 +1,4 @@
-# Braille Translator for Microsoft Word 1.3.0
+# Braille Translator for Microsoft Word 1.3.1
 
 This release includes a sideloadable Office task-pane add-in. It is not a Microsoft Marketplace listing or an MSI installer. It uses the hosted HTTPS application, so internet access is required to load Office.js, the app and its tables. Translation itself runs locally.
 

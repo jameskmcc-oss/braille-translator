@@ -34,7 +34,7 @@
     if (direction === 'backward' && /[^\u2800-\u28ff \t\n]/u.test(normalized)) throw new Error('Back-translation accepts Unicode Braille and whitespace only.');
     for (const char of direction === 'forward' ? normalized : '') {
       const cp = char.codePointAt(0), range = scripts[language];
-      const common = /^[\x20-\x7e\t\n\u00a0\u2018-\u201d\u2013\u2014\u2026]$/u.test(char);
+      const common = /^[\x20-\x7e\t\n\u00a0\u00a9\u2018-\u201d\u2013\u2014\u2022\u2026]$/u.test(char);
       if (!common && !(range && cp >= range[0] && cp <= range[1])) {
         throw new Error('Unsupported character or script. Remove emoji and choose the language matching your text.');
       }

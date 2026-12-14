@@ -1,4 +1,5 @@
 import { AnnotationMode, getDocument, GlobalWorkerOptions, OPS, Util } from 'pdfjs-dist/build/pdf.min.mjs';
+import { decodePdfText } from './legacy-malayalam';
 
 const MAX_PAGES = 500;
 const MAX_BYTES = 50 * 1024 * 1024;
@@ -12,36 +13,45 @@ const imageOperators = new Set([
 ]);
 const graphicsOperators = new Set([...imageOperators, OPS.constructPath, OPS.shadingFill]);
 
-function sourceLines(items, viewport, pageNumber) {
+function sourceLines(items, viewport, pageNumber, fonts) {
   const lines = [];
   let line;
   for (const item of items) {
-    if (!item.str?.trim()) {
-      if (line && item.str) line.text += ' ';
+    const decoded = item.str && decodePdfText(item.str, fonts.get(item.fontName));
+    if (!decoded?.trim()) {
+      if (line && decoded) line.text += ' ';
       if (item.hasEOL) line = undefined;
       continue;
     }
+    const text = decoded.replace(/\s/gu, ' ');
     const [a, b, c, d, x, baseline] = Util.transform(viewport.transform, item.transform);
-    const height = Math.hypot(c, d);
-    const width = item.width * viewport.scale;
-    if (![a, b, x, baseline, width, height].every(Number.isFinite) ||
-        item.dir === 'ttb' || a <= 0 || Math.abs(b) > a * 0.1 || width <= 0 || height <= 0) {
-      throw new Error(`PDF page ${pageNumber} has rotated or unsupported text. Supply an upright, selectable-text edition.`);
-    }
-    const gap = line ? x - line.right : 0;
-    const sameLine = line && line.direction === item.dir &&
-      Math.abs(line.baseline - baseline) <= Math.min(line.height, height) * 0.35 &&
-      gap >= -height * 0.4 && gap <= height * 1.25;
-    const text = item.str.replace(/\s/gu, ' ');
+    const vertical = item.dir === 'ttb';
+    const height = (vertical ? Math.hypot(a, b) : Math.hypot(c, d)) || 10;
+    const measured = Math.abs(vertical ? item.height : item.width) * viewport.scale;
+    const estimated = !Number.isFinite(measured) || measured === 0;
+    const advance = estimated ? height * Math.max(1, [...text].length) * 0.5 : measured;
+    const angle = vertical ? Math.atan2(-d, -c) : Math.atan2(b, a);
+    const positioned = [x, baseline, angle, advance, height].every(Number.isFinite);
+    const dx = line ? x - line.x : 0, dy = line ? baseline - line.baseline : 0;
+    const along = line ? dx * Math.cos(line.angle) + dy * Math.sin(line.angle) : 0;
+    const across = line ? -dx * Math.sin(line.angle) + dy * Math.cos(line.angle) : 0;
+    const gap = line ? along - line.advance : 0;
+    const overlap = estimated || line?.estimated ? Math.max(height * 0.4, line?.advance ?? 0) : height * 0.4;
+    const sameLine = positioned && line?.positioned && line.direction === item.dir &&
+      Math.cos(line.angle - angle) > 0.995 && Math.abs(across) <= Math.min(line.height, height) * 0.35 &&
+      gap >= -overlap && gap <= height * 1.25;
     if (sameLine) {
-      if (gap > height * 0.15 && !line.text.endsWith(' ') && !text.startsWith(' ')) line.text += ' ';
+      if (gap > height * 0.075 && !line.text.endsWith(' ') && !text.startsWith(' ')) line.text += ' ';
       line.text += text;
-      line.right = Math.max(line.right, x + width);
+      line.advance = Math.max(line.advance, along + advance);
+      if (line.estimated && estimated) line.advance = Math.max(line.advance, [...line.text].length * height * 0.5);
+      line.estimated ||= estimated;
+      line.right = line.x + line.advance;
       line.height = Math.max(line.height, height);
     } else {
       const number = lines.length + 1;
-      line = { id: `pdf-${pageNumber}-${number}`, page: pageNumber, line: number, text, x,
-        right: x + width, baseline, height, direction: item.dir };
+      line = { id: `pdf-${pageNumber}-${number}`, page: pageNumber, line: number, text, positioned };
+      if (positioned) Object.assign(line, { x, right: x + advance, baseline, height, angle, advance, estimated, direction: item.dir });
       lines.push(line);
     }
     if (item.hasEOL) line = undefined;
@@ -54,7 +64,7 @@ async function openPdf(file) {
   const assets = new URL('vendor/pdf/', document.baseURI);
   GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.mjs', assets).href;
   const task = getDocument({
-    data: await file.arrayBuffer(), stopAtErrors: true, isEvalSupported: false,
+    data: await file.arrayBuffer(), stopAtErrors: true, isEvalSupported: false, fontExtraProperties: true,
     cMapUrl: new URL('cmaps/', assets).href, iccUrl: new URL('iccs/', assets).href,
     standardFontDataUrl: new URL('standard_fonts/', assets).href, wasmUrl: new URL('wasm/', assets).href,
   });
@@ -77,21 +87,25 @@ export async function readPdfBook(file, progress) {
       progress(number, pdf.numPages);
       const page = await pdf.getPage(number);
       const viewport = page.getViewport({ scale: 1 });
-      const [{ items }, { fnArray }] = await Promise.all([page.getTextContent(), page.getOperatorList({ annotationMode: AnnotationMode.DISABLE })]);
-      const lines = sourceLines(items, viewport, number);
+      const [{ items }, { fnArray, argsArray }] = await Promise.all([page.getTextContent(), page.getOperatorList({ annotationMode: AnnotationMode.DISABLE })]);
+      const fonts = new Map();
+      fnArray.forEach((operator, index) => {
+        if (operator !== OPS.setFont) return;
+        const id = argsArray[index][0];
+        if (!fonts.has(id) && page.commonObjs.has(id)) fonts.set(id, page.commonObjs.get(id).name);
+      });
+      const lines = sourceLines(items, viewport, number, fonts);
       const hasGraphics = fnArray.some(op => graphicsOperators.has(op));
       const hasImages = fnArray.some(op => imageOperators.has(op));
       const hasPaintedText = fnArray.some(op => textOperators.has(op));
-      if (!lines.length && (hasGraphics || hasPaintedText)) {
-        throw new Error(`PDF page ${number} has no selectable text. OCR scanned pages or supply a text edition with descriptions for image-only pages.`);
-      }
+      const needsTranscript = !lines.length && (hasGraphics || hasPaintedText);
       characters += lines.reduce((sum, line) => sum + line.text.length, 0);
       if (characters > MAX_TEXT || records.length + lines.length > MAX_LINES) throw new Error('Split this PDF into smaller sections (at most 1,000,000 characters and 50,000 lines each).');
-      pages.push({ number, width: viewport.width, height: viewport.height, hasGraphics, hasImages, lines });
+      pages.push({ number, width: viewport.width, height: viewport.height, hasGraphics, hasImages, needsTranscript, lines });
       records.push(...lines);
       page.cleanup();
     }
-    if (!records.length) throw new Error('This PDF has no selectable text.');
+    if (!records.length && !pages.some(page => page.needsTranscript)) throw new Error('This PDF has no selectable text.');
     return { file, pages, records, title: file.name.replace(/\.pdf$/i, '') || 'Braille book' };
   } finally { await task.destroy(); }
 }
@@ -125,10 +139,13 @@ function proofRows(braille, width, height) {
 }
 
 function plotLine(context, box, braille) {
-  if (!braille.length) return;
+  if (!braille.length || box.positioned === false) return;
   // Word-wrap only within the source text footprint so continuations cannot flow into adjacent artwork.
-  const { rows, pitch } = proofRows(braille, box.right - box.x, box.height);
-  const top = box.baseline - box.height * 0.75;
+  const { rows, pitch } = proofRows(braille, box.advance ?? box.right - box.x, box.height);
+  context.save();
+  context.translate(box.x, box.baseline);
+  context.rotate(box.angle ?? 0);
+  const top = -box.height * 0.75;
   context.fillStyle = '#000';
   context.beginPath();
   rows.forEach((row, rowIndex) => {
@@ -137,7 +154,7 @@ function plotLine(context, box, braille) {
       if (dots < 0 || dots > 63) continue;
       for (let dot = 0; dot < 6; dot++) {
         if (!(dots & (1 << dot))) continue;
-        const x = box.x + (index * 2.5 + (dot >= 3 ? 1.5 : 0.5)) * pitch;
+        const x = (index * 2.5 + (dot >= 3 ? 1.5 : 0.5)) * pitch;
         const y = top + (rowIndex * 3.8 + dot % 3 + 0.5) * pitch;
         context.moveTo(x + pitch * 0.3, y);
         context.arc(x, y, pitch * 0.3, 0, Math.PI * 2);
@@ -145,6 +162,7 @@ function plotLine(context, box, braille) {
     }
   });
   context.fill();
+  context.restore();
 }
 
 function canvasBytes(canvas) {

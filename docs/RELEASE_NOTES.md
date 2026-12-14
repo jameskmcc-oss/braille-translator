@@ -1,4 +1,12 @@
-# Braille Translator v1.3.0
+# Braille Translator v1.3.1
+
+- The PDF language picker opens an inline profile list in the web app and Word task pane.
+- PDF import retains text with angled or zero-width geometry. The layout proof follows the source rotation when coordinates are available.
+- Recognized Revathi-encoded Malayalam font faces convert to Unicode for review. Image-only pages accept a checked transcription or description before translation. Translation errors identify the PDF page and line.
+
+[Open the web app](https://jameskmcc-oss.github.io/braille-translator/) · [Install in Word](https://github.com/jameskmcc-oss/braille-translator/blob/v1.3.1/docs/WORD_ADDIN.md)
+
+## Previous release v1.3.0
 
 Convert selectable-text PDF books to Braille in the web app and Microsoft Word task pane. PDF processing and translation run on the device.
 
