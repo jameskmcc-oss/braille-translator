@@ -180,7 +180,7 @@ export function mountPdfWorkspace(element, languages) {
     clearResult();
     status('Translating PDF lines on this device…');
     const { brailleByPage } = await import('./pdf-book');
-    const translated = await translate({ records: book.pages.flatMap(page => page.lines), language: $('language').value }, {
+    const translated = await translate({ records: book.pages.flatMap(page => page.lines), language: $('language').value, sixDotComputer: true }, {
       document: true, timeoutMs: 300000,
       onProgress: ({ done, total }) => {
         if (done === total || done % 100 === 0) status(`Translated ${done} of ${total} PDF lines…`);

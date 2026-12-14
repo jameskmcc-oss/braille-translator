@@ -22,7 +22,7 @@
     ['mni-Beng', 'Manipuri · Bengali script (experimental)', 'mn-in-g1.utb', 'ক']
   ].map(([id, name, table, sample]) => ({ id, name, table, sample, validation: 'pending', grade: id === 'en-g2' ? 2 : 1 }));
 
-  function translate(engine, { text, language = 'en', direction = 'forward' } = {}) {
+  function translate(engine, { text, language = 'en', direction = 'forward', sixDotComputer = false } = {}) {
     const lang = languages.find(x => x.id === language);
     if (!lang) throw new Error('Choose a supported language.');
     if (!['forward','backward'].includes(direction)) throw new Error('Choose forward or backward translation.');
@@ -39,7 +39,9 @@
         throw new Error('Unsupported character or script. Remove emoji and choose the language matching your text.');
       }
     }
-    const tables = `tables/unicode.dis,tables/${lang.table}`;
+    // The Malayalam table uses en-in-g1 computer notation. Its default at sign uses dot 7.
+    const sixDotRules = sixDotComputer && language === 'ml' && direction === 'forward' ? ',tables/en-us-compbrl.uti' : '';
+    const tables = `tables/unicode.dis,tables/${lang.table}${sixDotRules}`;
     const output = normalized.split('\n').map(line => {
       if (!line.trim()) return line;
       // Display tables in current Liblouis emit U+2800 for a blank cell.
@@ -53,7 +55,8 @@
       }
       return result;
     }).join('\n');
-    return { braille: direction === 'forward' ? output : null, output, direction, language, table: lang.table, engine: engine.version(), validation:lang.validation,
+    return { braille: direction === 'forward' ? output : null, output, direction, language, table: lang.table,
+      ...(sixDotRules && { computerBraille: 'six-dot' }), engine: engine.version(), validation:lang.validation,
       warnings: ['Rules require review by a qualified Braille reader. Unicode output is not an embosser-ready layout.'] };
   }
   const api = { languages, translate };

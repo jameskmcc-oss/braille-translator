@@ -15,6 +15,14 @@ for (const lang of languages) {
     assert.equal(result.table, lang.table);
   });
 }
+test('Malayalam PDF mode keeps email addresses in six-dot computer Braille', () => {
+  const request = { text: 'email : name@example.com', language: 'ml' };
+  assert.match(translate(engine, request).braille, /\u2848/u);
+  const result = translate(engine, { ...request, sixDotComputer: true });
+  assert.match(result.braille, /^[\u2800-\u283f ]+$/u);
+  assert.match(result.braille, /\u2808/u);
+  assert.equal(result.computerBraille, 'six-dot');
+});
 test('Hindi and Tamil basic vowel fixtures', () => {
   assert.equal(translate(engine, { text: 'अ', language: 'hi' }).braille, '⠁');
   assert.equal(translate(engine, { text: 'அ', language: 'ta' }).braille, '⠁');

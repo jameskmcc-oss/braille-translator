@@ -1,4 +1,10 @@
-# Braille Translator v1.3.2
+# Braille Translator v1.3.3
+
+Malayalam PDF translation uses six-dot computer Braille for email addresses and similar text, so those cells can be included in BRF and PEF downloads.
+
+[Open the web app](https://jameskmcc-oss.github.io/braille-translator/) · [Install in Word](https://github.com/jameskmcc-oss/braille-translator/blob/v1.3.3/docs/WORD_ADDIN.md)
+
+## Previous release v1.3.2
 
 - Translate the selectable text of a PDF without stopping at image-only pages. The Braille PDF keeps the original image-only pages. BRF and PEF preserve the page break and leave an empty tactile page unless a transcription is added.
 - The web app and Word pane show the loaded filename, use a plain-language profile label, and put the Braille PDF download next to the translation status. Previous and Next buttons make page review easier in Word.
