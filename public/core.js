@@ -22,6 +22,8 @@
     ['mni-Beng', 'Manipuri · Bengali script (experimental)', 'mn-in-g1.utb', 'ক']
   ].map(([id, name, table, sample]) => ({ id, name, table, sample, validation: 'pending', grade: id === 'en-g2' ? 2 : 1 }));
 
+  const scripts = { en: null, 'en-g2': null, hi: [0x900,0x97f], ta: [0xb80,0xbff], te: [0xc00,0xc7f], kn: [0xc80,0xcff], ml: [0xd00,0xd7f], bn: [0x980,0x9ff], gu: [0xa80,0xaff], mr: [0x900,0x97f], pa: [0xa00,0xa7f], or: [0xb00,0xb7f], as: [0x980,0x9ff], sa: [0x900,0x97f], ur: [0x600,0x6ff], ne:[0x900,0x97f], kok:[0x900,0x97f], 'ks-Deva':[0x900,0x97f], 'sd-Deva':[0x900,0x97f], 'mni-Beng':[0x980,0x9ff] };
+
   function translate(engine, { text, language = 'en', direction = 'forward', sixDotComputer = false } = {}) {
     const lang = languages.find(x => x.id === language);
     if (!lang) throw new Error('Choose a supported language.');
@@ -30,7 +32,6 @@
     if (text.length > 20000) throw new Error('Use at most 20,000 characters per translation.');
     if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/u.test(text)) throw new Error('Remove control characters from the input.');
     const normalized = text.normalize('NFC').replace(/\r\n?/g, '\n');
-    const scripts = { en: null, 'en-g2': null, hi: [0x900,0x97f], ta: [0xb80,0xbff], te: [0xc00,0xc7f], kn: [0xc80,0xcff], ml: [0xd00,0xd7f], bn: [0x980,0x9ff], gu: [0xa80,0xaff], mr: [0x900,0x97f], pa: [0xa00,0xa7f], or: [0xb00,0xb7f], as: [0x980,0x9ff], sa: [0x900,0x97f], ur: [0x600,0x6ff], ne:[0x900,0x97f], kok:[0x900,0x97f], 'ks-Deva':[0x900,0x97f], 'sd-Deva':[0x900,0x97f], 'mni-Beng':[0x980,0x9ff] };
     if (direction === 'backward' && /[^\u2800-\u28ff \t\n]/u.test(normalized)) throw new Error('Back-translation accepts Unicode Braille and whitespace only.');
     for (const char of direction === 'forward' ? normalized : '') {
       const cp = char.codePointAt(0), range = scripts[language];
@@ -59,7 +60,7 @@
       ...(sixDotRules && { computerBraille: 'six-dot' }), engine: engine.version(), validation:lang.validation,
       warnings: ['Rules require review by a qualified Braille reader. Unicode output is not an embosser-ready layout.'] };
   }
-  const api = { languages, translate };
+  const api = { languages, scripts, translate };
   if (typeof module === 'object') module.exports = api;
   else root.BrailleCore = api;
 })(typeof self !== 'undefined' ? self : globalThis);

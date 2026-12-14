@@ -1,10 +1,12 @@
 # Install and use the Word add-in
 
-Download **braille-translator-1.3.3-word-addin.zip** from the [v1.3.3 release](https://github.com/jameskmcc-oss/braille-translator/releases/tag/v1.3.3), then extract it. The ZIP contains the Office manifest, Windows registration/removal scripts and complete installation instructions. A standalone manifest is also included for Word on the web or administrator deployment.
+Download the current [Word add-in manifest](https://jameskmcc-oss.github.io/braille-translator/word-addin/manifest.xml). For Windows, save the [installer](https://jameskmcc-oss.github.io/braille-translator/word-addin/Install-WordAddin.ps1) and [uninstaller](https://jameskmcc-oss.github.io/braille-translator/word-addin/Uninstall-WordAddin.ps1) beside it. If you already sideloaded the add-in, install the updated manifest so Word loads the new context-menu command.
 
 Follow [INSTALL.md](../public/word-addin/INSTALL.md) for Windows and Word web setup, requirements, permissions and removal. This is a sideloadable Office add-in, not a Microsoft Marketplace submission. Internet is required to load its hosted assets and Microsoft's Office.js.
 
-The Home tab's **Translate to Braille** button opens the task pane. Select text in Word, read it into the pane, choose its language, and translate. Review the preview. **Insert after source** keeps the original and appends a Braille paragraph. Replacement is separate and requires checking the replacement option. If the Word selection changes, insertion stops with instructions to re-read it.
+Select text in Word, right-click it, and choose **Translate to Braille**. Word inserts a Braille paragraph after the selection and keeps the original text. The command uses the selection’s proofing language and the text’s script to choose among the bundled Braille tables. If multiple languages share a script, set the proofing language under **Review > Language**. English uses UEB Grade 1. The command handles one supported Braille language per selection. On Windows, Word omits custom context-menu commands for text formatted with heading styles. [Microsoft’s Office context-menu reference](https://learn.microsoft.com/en-us/javascript/api/manifest/officemenu)
+
+For a preview or manual language choice, open **Translate to Braille** from the Home tab. Read the selection, choose the language, translate, then choose **Insert after source**. To replace the selection, check the replacement option first.
 
 The add-in uses the same local translation worker as the web app and displays engine/table metadata. It requests ReadWriteDocument permission for the selected-text workflow. It sends no selection text to a translation API.
 

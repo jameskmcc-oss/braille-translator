@@ -5,7 +5,7 @@
   xmlns:ov="http://schemas.microsoft.com/office/taskpaneappversionoverrides"
   xsi:type="TaskPaneApp">
   <Id>c640db21-aec5-4bb0-b019-a96e6abf5636</Id>
-  <Version>1.3.3.0</Version>
+  <Version>1.3.4.0</Version>
   <ProviderName>Braille Translator</ProviderName>
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Braille Translator"/>
@@ -50,6 +50,20 @@
               </Group>
             </OfficeTab>
           </ExtensionPoint>
+          <ExtensionPoint xsi:type="ContextMenu">
+            <OfficeMenu id="ContextMenuText">
+              <Control xsi:type="Button" id="Braille.TranslateSelection">
+                <Label resid="Button.Label"/>
+                <Supertip><Title resid="Button.Label"/><Description resid="Context.Description"/></Supertip>
+                <Icon>
+                  <bt:Image size="16" resid="Icon.16"/>
+                  <bt:Image size="32" resid="Icon.32"/>
+                  <bt:Image size="80" resid="Icon.80"/>
+                </Icon>
+                <Action xsi:type="ExecuteFunction"><FunctionName>translateSelection</FunctionName></Action>
+              </Control>
+            </OfficeMenu>
+          </ExtensionPoint>
         </DesktopFormFactor>
       </Host>
     </Hosts>
@@ -70,8 +84,9 @@
         <bt:String id="Button.Label" DefaultValue="Translate to Braille"/>
       </bt:ShortStrings>
       <bt:LongStrings>
-        <bt:String id="GetStarted.Description" DefaultValue="Select source text, then open Translate to Braille on the Home tab."/>
+        <bt:String id="GetStarted.Description" DefaultValue="Right-click selected text and choose Translate to Braille, or use the Home tab to preview."/>
         <bt:String id="Button.Description" DefaultValue="Preview a local Braille translation and insert it after your selected source text."/>
+        <bt:String id="Context.Description" DefaultValue="Detect the language and insert Braille after the selected text."/>
       </bt:LongStrings>
     </Resources>
   </VersionOverrides>

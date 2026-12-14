@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Translate to Braille</title>
+    <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+    <script type="module" src="../src/word-commands.js"></script>
+    <style>body { font: 1rem/1.5 system-ui, sans-serif; margin: 1.25rem; }</style>
+  </head>
+  <body>
+    <main id="error" hidden>
+      <h1>Couldn’t translate to Braille</h1>
+      <p id="message"></p>
+      <button id="close" type="button" hidden>Close</button>
+    </main>
+  </body>
+</html>
